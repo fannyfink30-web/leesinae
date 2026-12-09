@@ -323,6 +323,8 @@
   }
   .tgl.on{background:rgba(44,122,87,.14); border-color:rgba(44,122,87,.45); color:#226647}
   .drow .ed{font-size:11px; color:var(--muted); padding:6px 4px; flex:0 0 auto}
+  .life-more{margin:10px 0 2px; width:100%; padding:9px; border-radius:9px; border:1px dashed var(--line-2);
+    background:transparent; font-size:12px; font-weight:650; color:var(--muted)}
   .empty{padding:26px 8px; text-align:center; color:var(--muted); font-size:12.5px; line-height:1.8}
 
   /* forms */
@@ -1082,8 +1084,17 @@
     dayDate = date;
     var d = new Date(date+"T12:00:00");
     $("dayTitle").textContent = d.getFullYear()+"년 "+(d.getMonth()+1)+"월 "+d.getDate()+"일 ("+WD[d.getDay()]+")";
-    var list = sessionsOn(date);
+    var all = sessionsOn(date);
+    var vis = visKinds();
+    var list = all.filter(function(x){ var sj=subj(x.subject_id); return sj && vis[sj.kind||"edu"]; });
+    var hidden = all.length - list.length;
     var body = $("dayBody");
+    if(!list.length && hidden){
+      body.innerHTML = '<div class="empty">생활 일정 '+hidden+'개가 숨겨져 있어요.<br><button class="life-more" type="button" id="dayLife">생활 일정 보기</button></div>';
+      $("dayLife").addEventListener("click", function(){ LIFE = true; localStorage.setItem(LIFE_KEY,"1"); render(); openDay(dayDate); });
+      show($("daySheet"));
+      return;
+    }
     if(!list.length){
       body.innerHTML = '<div class="empty">이 날은 수업이 없어요.<br>아래 버튼으로 추가할 수 있습니다.</div>';
     } else {
@@ -1105,6 +1116,13 @@
     body.querySelectorAll("[data-edt]").forEach(function(b){
       b.addEventListener("click", function(){ openSession(b.getAttribute("data-edt"), dayDate); });
     });
+    if(hidden){
+      var more = document.createElement("button");
+      more.type = "button"; more.className = "life-more";
+      more.textContent = "생활 일정 "+hidden+"개 더 보기";
+      more.addEventListener("click", function(){ LIFE = true; localStorage.setItem(LIFE_KEY,"1"); render(); openDay(dayDate); });
+      body.appendChild(more);
+    }
     show($("daySheet"));
   }
 
