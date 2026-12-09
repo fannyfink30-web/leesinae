@@ -161,12 +161,18 @@
     display:flex; align-items:center; gap:2px; width:100%; min-width:0;
     font-size:9px; line-height:1.2; font-weight:650; letter-spacing:-.03em;
     padding:1.5px 2px; border-radius:5px; overflow:hidden; text-align:left;
+    border:1px solid transparent;
   }
   .chip .t{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .chip .ck{font-size:8.5px; flex:0 0 auto}
   .chip .rn{font-size:8px; font-weight:750; flex:0 0 auto; opacity:.85; letter-spacing:-.04em}
-  .chip.done{opacity:.62}
-  .chip.done .t{text-decoration:line-through}
+  /* 출석 완료: 진한 에메랄드 채움 + 흰 글씨 + ✓ 배지 */
+  .chip.done{background:#146F58; color:#fff; font-weight:750; opacity:1;
+    border-color:#0F5C49; box-shadow:0 1px 2px rgba(16,26,43,.14)}
+  .chip.done .t{text-decoration:none}
+  .chip.done .rn{opacity:.9; color:#DDF3EA}
+  .chip.done .ck{background:rgba(255,255,255,.28); color:#fff; font-weight:800;
+    border-radius:99px; padding:0 3px; line-height:1.45; font-size:7.5px}
   .chip.event{cursor:default}
   .due{
     margin-top:auto; align-self:flex-start; font-size:8.5px; font-weight:750; line-height:1.1;
@@ -179,6 +185,8 @@
   .legend{display:flex; flex-wrap:wrap; gap:6px 10px; padding:12px 2px 2px}
   .legend .lg{display:flex; align-items:center; gap:5px; font-size:11px; color:var(--ink-2)}
   .legend .sw{width:8px; height:8px; border-radius:2px; flex:0 0 auto}
+  .legend .lg.sep{margin-left:auto}
+  .legend .lg.sep::before{display:none}
   .hint{font-size:11px; color:var(--muted); padding:6px 2px 0; line-height:1.7}
 
 
@@ -226,7 +234,9 @@
   .qbtn{font-size:11px; font-weight:750; border-radius:8px; padding:6px 8px; border:1px solid var(--line-2); background:#FCF9F0; color:var(--ink-2); white-space:nowrap}
   .qbtn.ok{color:#226647; border-color:rgba(44,122,87,.35); background:rgba(44,122,87,.10)}
   .qbtn.no{color:#8B3B31; border-color:rgba(176,86,74,.3); background:rgba(176,86,74,.08)}
-  .chip.absent{opacity:.5}
+  .chip.absent{opacity:1; background:#F8F0ED; color:#A4564A; border-color:#E6D2CB}
+  .chip.absent .t{text-decoration:line-through; text-decoration-color:rgba(164,86,74,.75)}
+  .chip.absent .ck{color:#B0564A; font-weight:800}
   .dots{display:inline-flex; gap:3px; flex:0 0 auto}
   .dots i{width:6px; height:6px; border-radius:99px; background:var(--paper-2); display:block}
   .dots i.on{background:var(--brass)}
@@ -317,6 +327,9 @@
   .drow .nm .lab{font-size:11px; color:var(--muted); font-weight:600}
   .drow .tm{font-size:11px; color:var(--muted); margin-top:1px}
   .drow.done .nm{color:var(--green)}
+  .drow.done{background:rgba(20,111,88,.05); border-radius:9px; padding-left:6px; padding-right:6px}
+  .drow.absent .nm, .drow.absent .nm .lab{color:#A4564A}
+  .drow.absent{background:rgba(176,86,74,.045); border-radius:9px; padding-left:6px; padding-right:6px}
   .tgl{
     width:34px; height:34px; border-radius:10px; border:1px solid var(--line-2); background:#FCF9F0;
     display:grid; place-items:center; font-size:14px; color:var(--line-2); flex:0 0 auto;
@@ -741,8 +754,17 @@
         var ev = (sj.kind==="event");
         var el = document.createElement(ev? "div":"button");
         el.className = "chip" + (done?" done":"") + (abs?" absent":"") + (ev?" event":"");
-        el.style.background = hexSoft(sj.color, ev? .14 : (done? .10 : .17));
-        el.style.color = sj.color;
+        if(ev){
+          el.style.background = hexSoft(sj.color,.14); el.style.color = sj.color;
+          el.style.borderColor = hexSoft(sj.color,.22);
+        } else if(done){
+          el.style.background = "#146F58"; el.style.color = "#FFFFFF"; el.style.borderColor = "#0F5C49";
+        } else if(abs){
+          el.style.background = "#F8F0ED"; el.style.color = "#A4564A"; el.style.borderColor = "#E6D2CB";
+        } else {
+          el.style.background = hexSoft(sj.color,.10); el.style.color = sj.color;
+          el.style.borderColor = hexSoft(sj.color,.34);
+        }
         if(!ev){ el.type="button"; el.setAttribute("data-ses", x.id); el.setAttribute("aria-pressed", done?"true":"false"); }
         var t = document.createElement("span"); t.className="t";
         t.textContent = x.label || sj.short || sj.name;
@@ -942,7 +964,10 @@
     });
     $("legend").innerHTML = out.map(function(s){
       return '<span class="lg"><span class="sw" style="background:'+esc(s.color)+'"></span>'+esc(s.short)+'</span>';
-    }).join("");
+    }).join("") +
+      '<span class="lg sep"><span class="sw" style="background:#FFFFFF;border:1px solid #C9D2CD"></span>예정</span>'+
+      '<span class="lg"><span class="sw" style="background:#146F58"></span>출석</span>'+
+      '<span class="lg"><span class="sw" style="background:#F8F0ED;border:1px solid #E6D2CB"></span>결석</span>';
   }
 
   function renderFee(){
