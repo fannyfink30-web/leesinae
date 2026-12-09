@@ -1181,7 +1181,8 @@
   }
 
   // ── PDF export (A4 print report) ────────────────────────
-  $("pdfBtn").addEventListener("click", function(){ preloadPhotos(); renderExport(); openSheet("exportSheet"); });
+  var printArmed = false;
+  $("pdfBtn").addEventListener("click", function(){ printArmed = true; preloadPhotos(); renderExport(); openSheet("exportSheet"); });
   function preloadPhotos(){
     recs().forEach(function(r){
       (r.photos || []).forEach(function(p){
@@ -1218,6 +1219,8 @@
       : recs();
     var name = scope === "cat" ? ((catById(TAB) || {}).name || "") : "전체 아카이브";
     if (!list.length){ toast("내보낼 기록이 없어요"); return; }
+    if (!printArmed) return;
+    printArmed = false;
     lastPrintAt = Date.now();
     closeSheet();
     buildReport(name, list);
