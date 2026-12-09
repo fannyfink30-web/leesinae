@@ -374,7 +374,8 @@
     loaded: false,
     sig: '',
     pendingLikes: {},
-    firstLoad: true
+    firstLoad: true,
+    loadSeq: 0
   };
 
   var $ = function(id){ return document.getElementById(id); };
@@ -608,11 +609,15 @@
     var count = Object.keys(people).length + (anonymous ? 1 : 0);
     statPeople.textContent = String(count);
     statPosts.textContent = String(active.length);
-    gridCount.textContent = active.length ? (active.length + '개 · ' + (state.sort === 'likes' ? '공감 많은 순' : '최신 순')) : '';
+
+    var parts = [];
+    if(active.length) parts.push(active.length + '개');
+    parts.push(state.sort === 'likes' ? '공감 많은 순' : '최신 순');
     if(state.isAdmin){
       var hidden = state.posts.filter(function(p){ return p.status === 'hidden'; }).length;
-      if(hidden) gridCount.textContent += ' · 숨김 ' + hidden + '개';
+      if(hidden) parts.push('숨김 ' + hidden + '개');
     }
+    gridCount.textContent = parts.join(' · ');
   }
 
   function applyMeta(data){
@@ -629,7 +634,9 @@
   /* ── data flow ───────────────────────────────────────── */
   function load(opts){
     opts = opts || {};
+    var seq = ++state.loadSeq;
     return fetchBoard().then(function(data){
+      if(seq !== state.loadSeq) return;      // a newer request already took over
       if(!data || data.ok !== true) throw new Error('bad_response');
       state.posts = Array.isArray(data.posts) ? data.posts : [];
       if(state.adminPw && !data.is_admin){
@@ -647,6 +654,7 @@
       state.firstLoad = false;
       loadingEl = null;
     }).catch(function(){
+      if(seq !== state.loadSeq) return;
       setLive(false);
       if(!state.loaded){
         grid.innerHTML = '';
@@ -845,6 +853,9 @@
   adminExitBtn.addEventListener('click', function(){
     state.adminPw = null;
     setAdminUI(false);
+    // drop anything the public view may not see right away, then resync with the server
+    state.posts = state.posts.filter(function(p){ return p.status !== 'hidden' && p.status !== 'deleted'; });
+    render(true); renderStats();
     load({ force:true });
   });
 
