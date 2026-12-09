@@ -594,7 +594,10 @@
     try{
       var raw = localStorage.getItem(VOTE_KEY);
       var o = raw ? JSON.parse(raw) : null;
-      if(o && typeof o.q === 'string' && typeof o.option === 'string') return o;
+      // a vote record older than 12 hours is treated as a previous session's (the
+      // same question may be reused in another class on another day)
+      if(o && typeof o.q === 'string' && typeof o.option === 'string' &&
+         typeof o.at === 'number' && (Date.now() - o.at) < 12 * 60 * 60 * 1000) return o;
     }catch(e){}
     return null;
   }
