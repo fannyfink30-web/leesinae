@@ -665,15 +665,26 @@
     if(!s || s.kind==="event") return false;
     if(feeKinds.indexOf(s.kind||"edu")<0) return false;
     if(s.from && m < s.from) return false;
+    if(s.to && m > s.to) return false;   // 종료월(to): 그 달까지 청구, 다음 달부터 없음
     if(chargeFor(s.id,m)) return true;
+    if(perFee(s)!=null) return billCount(s,m) > 0;   // 회당 과금: 그 달 실제 수업이 있을 때만
     if(s.bill==="monthly") return true;
     if(s.bill==="cycle") return true;
     if(s.bill==="once") return onceMonth(s)===m;
     return false;
   }
+  // 회당 과금(per_session): 그 달 수업 중 결석이 아닌 횟수 × 회당 금액
+  function perFee(s){ return (s && s.per_session!=null && s.per_session!=="")? Number(s.per_session) : null; }
+  function billCount(s, m){
+    return (S?S.sessions:[]).filter(function(x){
+      return x.subject_id===s.id && (x.date||"").slice(0,7)===m && x.status!=="absent";
+    }).length;
+  }
   function amountFor(s, m){
     var c = chargeFor(s.id, m);
     if(c) return (c.amount==null? null : Number(c.amount));
+    var pf = perFee(s);
+    if(pf!=null) return billCount(s,m) * pf;
     if(s.fee==null || s.fee==="") return null;
     if(s.bill==="monthly") return Number(s.fee);
     if(s.bill==="cycle") return Number(s.fee);
@@ -690,6 +701,10 @@
   }
   function dueInfo(s,m){
     if(chargeFor(s.id,m)) return {label:"이번 달 청구", day:null, date:null};
+    if(perFee(s)!=null){
+      var pf = perFee(s), n = billCount(s,m);
+      return {label:"회당 "+money(pf)+" × "+n+"회", day:null, date:null};
+    }
     if(s.bill==="monthly") return {label: s.due_day? ("매월 "+s.due_day+"일") : "납입일 미입력", day: s.due_day||null, date:null};
     if(s.bill==="cycle"){
       var nx = nextCycleStart(s, m);
@@ -739,6 +754,7 @@
     subjects().forEach(function(s){
       if(!s.active || s.kind==="event") return;
       if(s.from && mk < s.from && !(s.bill==="once" && (s.due_date||"").slice(0,7)===mk)) return;
+      if(s.to && mk > s.to) return;
       dueDatesOf(s, mk).forEach(function(d){
         (out[d] = out[d]||[]).push(s.id);
         var bm = billMonthFor(s, mk);
@@ -871,6 +887,7 @@
     subjects().forEach(function(s){
       if(!s.active || s.kind==="event") return;
       if(s.from && mk < s.from && !(s.bill==="once" && (s.due_date||"").slice(0,7)===mk)) return;
+      if(s.to && mk > s.to) return;
       dueDatesOf(s, mk).forEach(function(d){
         var key = d + "|" + (s.due_label || (s.short+" 결제"));
         (by[key] = by[key]||[]).push(s);
