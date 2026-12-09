@@ -7,13 +7,13 @@
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>실시간 의견 보드 | 이시내</title>
+<title>라이브 보드 | 이시내</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="description" content="수업·특강 중 의견을 실시간으로 나누는 보드">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SINAE LEE">
 <meta property="og:url" content="https://leesinae.com/board">
-<meta property="og:title" content="실시간 의견 보드">
+<meta property="og:title" content="라이브 보드">
 <meta property="og:locale" content="ko_KR">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="icon" type="image/png" sizes="512x512" href="/favicon-512.png">
@@ -369,7 +369,7 @@
     <div class="band-inner">
       <div>
         <p class="eyebrow">LIVE BOARD · 이시내</p>
-        <h1 id="boardTitle">실시간 의견 보드</h1>
+        <h1 id="boardTitle">라이브 보드</h1>
         <p class="sub" id="boardSubtitle">수업·특강 중 떠오른 질문이나 의견을 자유롭게 남겨 주세요</p>
         <div class="stats">
           <span class="chip">참여자 <b id="statPeople">0</b>명</span>
@@ -1570,7 +1570,7 @@
 
   function applyMeta(data){
     if(typeof data.title === 'string'){
-      elTitle.textContent = data.title || '실시간 의견 보드';
+      elTitle.textContent = data.title || '라이브 보드';
       if(state.isAdmin && !state.cfgDirty) cfgTitle.value = data.title;
     }
     if(typeof data.subtitle === 'string'){
@@ -1843,7 +1843,7 @@
       btn.disabled = false;
       if(res && res.ok){
         state.cfgDirty = false;
-        elTitle.textContent = t || '실시간 의견 보드';
+        elTitle.textContent = t || '라이브 보드';
         elSub.textContent = s;
         adminMsg.textContent = '저장했습니다.';
         adminMsg.className = 'msg ok';
