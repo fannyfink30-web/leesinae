@@ -226,6 +226,9 @@
   .more{font-size:11.5px; color:var(--muted); margin-top:4px; text-decoration:underline; text-underline-offset:2px;
     background:none; padding:0}
   .pics{display:grid; grid-template-columns:repeat(3,1fr); gap:5px; margin-top:9px}
+  .pics.one{grid-template-columns:1fr; max-width:340px}
+  .pics.one img{aspect-ratio:16/10}
+  .pics.two{grid-template-columns:repeat(2,1fr)}
   .pics img{width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:7px; background:var(--paper-2);
     border:1px solid var(--line); display:block}
   .acts{display:flex; justify-content:flex-end; gap:6px; margin-top:9px}
@@ -857,7 +860,7 @@
         '<h3>' + esc(r.title) + '</h3>' +
         (r.note ? '<p class="note' + (longNote ? " clamp" : "") + '">' + esc(r.note) + '</p>' : '') +
         (longNote ? '<button class="more" data-more="' + r.id + '">더 보기</button>' : '') +
-        (photos.length ? '<div class="pics">' + photos.map(function(p){
+        (photos.length ? '<div class="pics' + (photos.length === 1 ? " one" : photos.length === 2 ? " two" : "") + '">' + photos.map(function(p){
             var src = photoSrc(p);
             return src ? '<img src="' + esc(src) + '" loading="lazy" alt="멘토링 사진" data-img="' + esc(src) + '" onerror="this.style.display=\'none\'">' : '';
           }).join("") + '</div>' : '') +
