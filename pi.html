@@ -972,6 +972,7 @@
     var trackRows = [];
     subjects().forEach(function(s){
       if(s.kind!=="edu") return;
+      if(s.to && mk > s.to) return;   // 종료월이 지난 과목은 회차 진행에서 제외
       var c = cycleInfo(s, mk); if(!c) return;
       trackRows.push('<div class="tw"><span style="width:7px;height:7px;border-radius:2px;background:'+esc(s.color)+';flex:0 0 auto"></span>'+
         '<b>'+esc(subjLabel(s))+'</b>'+dotRow(c.pos,c.len)+
@@ -1078,6 +1079,7 @@
     var trows = [];
     subjects().forEach(function(s){
       if(s.kind==="event") return;
+      if(s.to && mk > s.to) return;   // 종료월이 지난 과목은 회차 진행에서 제외
       var c = cycleInfo(s, mk); if(!c) return;
       var nextDue = null;
       if(s.bill==="once" && s.due_date) nextDue = s.due_date;
