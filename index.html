@@ -206,8 +206,12 @@
   .hero .badges,.hero .btns{justify-content:center}
   .contact-cta{margin-top:28px}
   @media (max-width:560px){
-    .btns{flex-direction:column;align-items:stretch}
-    .btn{text-align:center}
+    .btns{flex-wrap:nowrap;gap:8px;margin-top:28px}
+    .btns .btn{flex:1 1 0;min-width:0;padding:9px 10px;font-size:12.5px;line-height:1.4;white-space:nowrap;text-align:center}
+  }
+  @media (max-width:370px){
+    .btns{gap:6px}
+    .btns .btn{padding:8px 6px;font-size:12px;letter-spacing:-.02em}
   }
   .badge{font-size:13px;font-weight:600;color:var(--navy);background:#eef0fa;padding:6px 12px;border-radius:999px}
   .tl{margin-top:40px;border-top:1px solid var(--line)}
