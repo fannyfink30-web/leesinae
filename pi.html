@@ -688,6 +688,7 @@
       if(!d) return;
       if(d.slice(0,7)!==mk) return;
       (out[d] = out[d]||[]).push(s.id);
+      if(!out[d].go) out[d].go = billMonthFor(s, mk);
     });
     return out;
   }
@@ -762,13 +763,14 @@
         badge.className = "due" + (paidAll?" paid":"");
         badge.innerHTML = paidAll ? "✓ 납입" : ("💳 납입" + (dd.length>1? " "+dd.length : ""));
         badge.setAttribute("data-due", dateStr);
+        if(dd.go) badge.setAttribute("data-go", dd.go);
         cell.appendChild(badge);
       }
       cell.addEventListener("click", function(e){
         var chip = e.target.closest("[data-ses]");
         if(chip){ e.stopPropagation(); toggleSession(chip.getAttribute("data-ses")); return; }
         var badge = e.target.closest("[data-due]");
-        if(badge){ e.stopPropagation(); showTab("fee"); return; }
+        if(badge){ e.stopPropagation(); gotoMonth(badge.getAttribute("data-go")); showTab("fee"); return; }
         openDay(this.getAttribute("data-date"));
       });
       grid.appendChild(cell);
@@ -818,7 +820,7 @@
       var lab = (list[0].due_label || (list[0].short+" 결제"));
       if(list.length>1) lab += " " + list.length + "건";
       return {date:list[0].due_date && list[0].bill==="once" ? list[0].due_date : k.split("|")[0],
-              list:list, amount:amt, unknown:unknown, title:lab,
+              list:list, amount:amt, unknown:unknown, title:lab, go:billMonthFor(list[0], mk),
               paid:list.every(function(s){ return isPaid(s.id, mk); })};
     }).sort(function(a,b){ return a.date.localeCompare(b.date); });
   }
@@ -877,7 +879,7 @@
       var n = daysTo(e.date);
       var cls = e.paid? "done" : (n<=3? "soon":"");
       var amtTxt = e.unknown? "" : " · "+money(e.amount);
-      return '<button class="dd '+cls+'" type="button" data-due="'+esc(e.date)+'">'+
+      return '<button class="dd '+cls+'" type="button" data-due="'+esc(e.date)+'" data-go="'+esc(e.go||"")+'">'+
         '<span class="n">'+ddayLabel(n)+'</span>'+
         '<span>'+esc(mmdd2(e.date))+' '+esc(e.title)+amtTxt+'</span></button>';
     }).join("");
@@ -921,7 +923,7 @@
     var mc = $("missCard"); if(mc) mc.addEventListener("click", openMiss);
     var tc = $("trackCard"); if(tc) tc.addEventListener("click", function(){ showTab("fee"); });
     $("dash").querySelectorAll("[data-due]").forEach(function(b){
-      b.addEventListener("click", function(){ showTab("fee"); });
+      b.addEventListener("click", function(){ gotoMonth(b.getAttribute("data-go")); showTab("fee"); });
     });
   }
   function monthDay(d){ return d? (Number(d.slice(5,7))+"월 "+Number(d.slice(8,10))+"일") : ""; }
@@ -1310,6 +1312,13 @@
     while(m<1){ m+=12; y--; }
     while(m>12){ m-=12; y++; }
     CUR = {y:y,m:m}; render();
+  }
+  // 결제 배지를 눌렀을 때 그 청구가 잡히는 달로 이동(예: 12/18 신청 D-day → 1월 청구)
+  function gotoMonth(mk){
+    if(!mk || !/^\d{4}-\d{2}$/.test(mk)) return;
+    var y = Number(mk.slice(0,4)), m = Number(mk.slice(5,7));
+    if(y===CUR.y && m===CUR.m) return;
+    CUR = {y:y, m:m};
   }
   ["prevM","prevM2"].forEach(function(id){ $(id).addEventListener("click", function(){ shiftMonth(-1); }); });
   ["nextM","nextM2"].forEach(function(id){ $(id).addEventListener("click", function(){ shiftMonth(1); }); });
