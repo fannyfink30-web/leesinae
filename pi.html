@@ -136,8 +136,8 @@
   .pillbtn.on{background:var(--ink); color:#F7EAD1; border-color:var(--ink)}
   .dow{display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; padding:0 0 5px}
   .dow div{text-align:center; font-size:10.5px; font-weight:700; color:var(--muted); letter-spacing:.02em}
-  .dow div:first-child{color:#B0564A}
-  .dow div:last-child{color:#3F6291}
+  .dow div:nth-child(6){color:#3F6291}
+  .dow div:nth-child(7){color:#B0564A}
   .grid{display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px}
   .day{
     min-height:66px; border-radius:10px; background:var(--card); border:1px solid var(--line);
@@ -414,7 +414,7 @@
       </div>
     </div>
     <div class="dash" id="dash"></div>
-    <div class="dow"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
+    <div class="dow"><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div><div>일</div></div>
     <div class="grid" id="grid"></div>
     <div class="legend" id="legend"></div>
     <p class="hint">수업 칩을 한 번 누르면 <b>수업 완료(출석)</b>로 바뀌고, 다시 누르면 취소돼요. 날짜를 누르면 그날 목록이 열립니다.</p>
@@ -637,7 +637,12 @@
     for(var i=0;i<list.length;i++){ if(list[i].subject_id===sid && list[i].month===m) return list[i]; }
     return null;
   }
-  function onceMonth(s){ return (s.due_date||"").slice(0,7); }
+  // 1회 납입 과목의 '청구 귀속 월'. bill_month 가 있으면 그 달에 사교육비로 잡힌다.
+  function onceMonth(s){ return (s.bill_month || s.due_date || "").slice(0,7); }
+  function billMonthFor(s, mk){
+    if(s && s.bill==="once" && onceMonth(s)) return onceMonth(s);
+    return mk;
+  }
   function applies(s, m){
     if(!s || s.kind==="event") return false;
     if(feeKinds.indexOf(s.kind||"edu")<0) return false;
@@ -656,9 +661,10 @@
     return null;
   }
   function payKey(sid,m){ return sid+"|"+m; }
-  function isPaid(sid,m){ var p=S.payments[payKey(sid,m)]; return !!(p && p.paid); }
+  function payMonthFor(sid,m){ return billMonthFor(subj(sid), m); }
+  function isPaid(sid,m){ var p=S.payments[payKey(sid,payMonthFor(sid,m))]; return !!(p && p.paid); }
   function setPaid(sid,m,v){
-    var k = payKey(sid,m);
+    var k = payKey(sid, payMonthFor(sid,m));
     if(v) S.payments[k] = {paid:true, at:new Date().toISOString()};
     else delete S.payments[k];
   }
@@ -673,7 +679,7 @@
     var mk = mkey(y,m), last = new Date(y,m,0).getDate();
     subjects().forEach(function(s){
       if(!s.active || s.kind==="event") return;
-      if(s.from && mk < s.from) return;
+      if(s.from && mk < s.from && !(s.bill==="once" && (s.due_date||"").slice(0,7)===mk)) return;
       var c = chargeFor(s.id, mk);
       var d = null;
       if(c && c.date) d = c.date;
@@ -698,7 +704,7 @@
   function renderCal(){
     var grid = $("grid"); grid.innerHTML = "";
     var y=CUR.y, m=CUR.m;
-    var first = new Date(y,m-1,1), startWd = first.getDay();
+    var first = new Date(y,m-1,1), startWd = (first.getDay()+6)%7;
     var days = new Date(y,m,0).getDate();
     var dues = dueDatesInMonth(y,m);
     var tIso = todayIso();
@@ -797,7 +803,7 @@
     var by = {};
     subjects().forEach(function(s){
       if(!s.active || s.kind==="event") return;
-      if(s.from && mk < s.from) return;
+      if(s.from && mk < s.from && !(s.bill==="once" && (s.due_date||"").slice(0,7)===mk)) return;
       var c = chargeFor(s.id, mk), d = null;
       if(c && c.date) d = c.date;
       else if(s.bill==="monthly" && s.due_day) d = mk+"-"+pad(Math.min(Number(s.due_day)||1, lastDayOf(mk)));
@@ -808,7 +814,7 @@
     });
     return Object.keys(by).sort().map(function(k){
       var list = by[k], amt = 0, unknown = 0;
-      list.forEach(function(s){ var a = amountFor(s, mk); if(a==null) unknown++; else amt += a; });
+      list.forEach(function(s){ var a = amountFor(s, billMonthFor(s, mk)); if(a==null) unknown++; else amt += a; });
       var lab = (list[0].due_label || (list[0].short+" 결제"));
       if(list.length>1) lab += " " + list.length + "건";
       return {date:list[0].due_date && list[0].bill==="once" ? list[0].due_date : k.split("|")[0],
