@@ -940,11 +940,14 @@
     for(var i=1;i<=len;i++) out += '<i'+(i<=pos?' class="on"':'')+'></i>';
     return '<span class="dots">'+out+'</span>';
   }
-  function missList(){
+  function missList(mk){
     var t = todayIso();
+    if(!mk) mk = mkey(CUR.y, CUR.m);
     return S.sessions.filter(function(x){
       var sj = subj(x.subject_id);
-      return sj && sj.kind!=="event" && x.date < t && x.status!=="done" && x.status!=="absent";
+      if(!sj || sj.kind==="event") return false;
+      if((x.date||"").slice(0,7) !== mk) return false;   // 보고 있는 달의 지난 수업만
+      return x.date < t && x.status!=="done" && x.status!=="absent";
     }).sort(function(a,b){ return b.date.localeCompare(a.date); });
   }
   function subjectName(s){
@@ -954,7 +957,7 @@
   function renderDash(){
     var mk = mkey(CUR.y,CUR.m), t = totals(mk);
     var due = dueEntries(mk);
-    var miss = missList();
+    var miss = missList(mk);
     var all = t.edu + t.fam;
     var dd = due.map(function(e){
       var n = daysTo(e.date);
@@ -1144,8 +1147,9 @@
   function openMiss(){
     var list = missList();
     var body = $("missBody");
+    $("missTitle").textContent = CUR.m+"월 빠진 수업";
     if(!list.length){
-      body.innerHTML = '<div class="empty">빠진 수업이 없어요.<br>지난 수업이 모두 체크되어 있습니다.</div>';
+      body.innerHTML = '<div class="empty">'+CUR.m+'월에 빠진 수업이 없어요.<br>이 달 지난 수업은 모두 체크되어 있습니다.</div>';
     } else {
       body.innerHTML = list.map(function(x){
         var sj = subj(x.subject_id) || {name:"(삭제된 과목)", color:"#999", short:""};
