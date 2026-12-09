@@ -888,7 +888,6 @@
         chip = document.createElement('span');
         chip.className = 'answer-chip';
         chip.textContent = a.text;
-        if(a.ts) chip.setAttribute('title', a.ts);
         list.insertBefore(chip, list.firstChild);
         el._answers[key] = chip;
       } else if(chip.textContent !== a.text){
