@@ -480,6 +480,7 @@
     pendingLikes: {},
     firstLoad: true,
     loadSeq: 0,
+    pollSavedAt: 0,
     cfgDirty: false,
     poll: null,
     pollSig: '',
@@ -732,6 +733,7 @@
     var p = state.poll;
     if(!p || !p.active) return;
     state.pendingVote = true;
+    state.loadSeq++;   // drop any refresh already in flight
     var q = p.question;
     Array.prototype.forEach.call(pollOpts.querySelectorAll('.poll-opt'), function(b){ b.disabled = true; });
     pollNote.textContent = '반영 중…';
@@ -740,6 +742,7 @@
     request({ action:'poll_vote', option_id: optionId }).then(function(res){
       state.pendingVote = false;
       if(!res || !res.ok || !res.poll) throw new Error('vote_failed');
+      state.pollSavedAt = Date.now();
       state.poll = res.poll;
       var stillThere = (res.poll.options || []).some(function(o){ return o.id === optionId; });
       if(stillThere) saveMyVote(res.poll.question || q, optionId);
@@ -856,6 +859,7 @@
 
   function savePoll(resetVotes){
     if(!state.adminPw) return;
+    state.loadSeq++;   // drop any refresh already in flight
     var q = pollQuestion.value.trim();
     var opts = pollValues();
     if(state.pollFormActive){
@@ -877,6 +881,7 @@
       saveBtn.disabled = false; resetBtn.disabled = false;
       if(!res || !res.ok || !res.poll) throw new Error('save_failed');
       state.pollDirty = false;
+      state.pollSavedAt = Date.now();
       state.poll = res.poll;
       state.pollWidths = {};
       renderPoll(true);
@@ -1052,11 +1057,17 @@
   function load(opts){
     opts = opts || {};
     var seq = ++state.loadSeq;
+    var requestedAt = Date.now();
     return fetchBoard().then(function(data){
       if(seq !== state.loadSeq) return;      // a newer request already took over
       if(!data || data.ok !== true) throw new Error('bad_response');
       state.posts = Array.isArray(data.posts) ? data.posts : [];
-      state.poll = (data.poll && typeof data.poll === 'object') ? data.poll : null;
+      // a refresh that started before the local vote/save finished carries the pre-change
+      // poll; applying it would undo what the teacher or voter just did
+      var pollChangedLocally = requestedAt < state.pollSavedAt;
+      if(!pollChangedLocally){
+        state.poll = (data.poll && typeof data.poll === 'object') ? data.poll : null;
+      }
       if(state.adminPw && !data.is_admin){
         // the password stopped working (changed on the server) — drop admin mode quietly
         state.adminPw = null; state.isAdmin = false;
