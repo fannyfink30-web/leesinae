@@ -692,7 +692,7 @@
     if(chargeFor(s.id,m)) return {label:"이번 달 청구", day:null, date:null};
     if(s.bill==="monthly") return {label: s.due_day? ("매월 "+s.due_day+"일") : "납입일 미입력", day: s.due_day||null, date:null};
     if(s.bill==="cycle"){
-      var nx = nextCycleStart(s);
+      var nx = nextCycleStart(s, m);
       return {label: "4회 단위 · "+(nx? ("다음 "+mmdd2(nx)+" ("+ddayLabel(daysTo(nx))+")") : "다음 결제일 없음"), day:null, date:nx};
     }
     if(s.bill==="once" && onceMonth(s)===m) return {label:"1회 납입", day:null, date:s.due_date||null};
@@ -707,8 +707,10 @@
       .sort(function(a,b){ return a.date.localeCompare(b.date); })
       .filter(function(x){ return (((Number(x.n)-an)%len)+len)%len === 0; });
   }
-  function nextCycleStart(s){
-    var t = todayIso(), st = cycleStartsOf(s);
+  function nextCycleStart(s, mk){
+    var t = todayIso();
+    if(mk && (mk+"-01") > t) t = mk+"-01";
+    var st = cycleStartsOf(s);
     for(var i=0;i<st.length;i++) if(st[i].date >= t) return st[i].date;
     return null;
   }
@@ -1060,7 +1062,7 @@
       var nextDue = null;
       if(s.bill==="once" && s.due_date) nextDue = s.due_date;
       else if(s.bill==="monthly" && s.due_day) nextDue = mk+"-"+pad(Math.min(Number(s.due_day)||1, lastDayOf(mk)));
-      else if(s.bill==="cycle") nextDue = nextCycleStart(s);
+      else if(s.bill==="cycle") nextDue = nextCycleStart(s, mk);
       trows.push('<div class="srow" data-subj="'+esc(s.id)+'">'+
         '<span class="sw" style="background:'+esc(s.color)+'"></span>'+
         '<div class="mt"><div class="nm">'+esc(subjLabel(s))+' <span class="tag">'+c.n+'회차</span></div>'+
