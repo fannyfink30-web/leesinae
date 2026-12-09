@@ -520,8 +520,9 @@
     var like = document.createElement('button');
     like.type = 'button';
     like.className = 'like';
-    like.setAttribute('aria-pressed', isLiked(p.id) ? 'true' : 'false');
-    like.setAttribute('aria-label', '공감 ' + (p.likes || 0) + '개, 누르면 공감 표시');
+    var liked0 = isLiked(p.id);
+    like.setAttribute('aria-pressed', liked0 ? 'true' : 'false');
+    like.setAttribute('aria-label', '공감 ' + (p.likes || 0) + '개, ' + (liked0 ? '누르면 공감 취소' : '누르면 공감 표시'));
     var heart = document.createElement('span');
     heart.className = 'heart';
     heart.setAttribute('aria-hidden','true');
@@ -800,29 +801,43 @@
   });
 
   function adminLogin(){
-    var pw = $('adminPw').value;
+    var pw = $('adminPw').value.trim();
     var msg = $('adminLoginMsg');
     if(!pw){ msg.textContent = '비밀번호를 입력해 주세요.'; msg.className = 'msg bad'; return; }
     var btn = $('adminLoginBtn');
     btn.disabled = true; btn.textContent = '확인 중';
-    request({ action:'admin_verify', admin_pw: pw }).then(function(res){
-      btn.disabled = false; btn.textContent = '들어가기';
-      if(res && res.ok){
-        state.adminPw = pw;
-        closeModal($('adminModal'));
-        setAdminUI(true);
-        load({ force:true });
-        adminMsg.textContent = '관리자 모드입니다.';
-        adminMsg.className = 'msg ok';
-      } else {
+
+    // The settings sheet may hold a numeric password (0114 saved as 114), so if the exact
+    // value fails, try it once more without leading zeros before giving up.
+    var candidates = [pw];
+    if(/^0\d+$/.test(pw)) candidates.push(String(Number(pw)));
+
+    function tryNext(i){
+      if(i >= candidates.length){
+        btn.disabled = false; btn.textContent = '들어가기';
         msg.textContent = '비밀번호가 맞지 않습니다.';
         msg.className = 'msg bad';
+        return;
       }
-    }).catch(function(){
-      btn.disabled = false; btn.textContent = '들어가기';
-      msg.textContent = '확인하지 못했어요. 잠시 후 다시 시도해 주세요.';
-      msg.className = 'msg bad';
-    });
+      request({ action:'admin_verify', admin_pw: candidates[i] }).then(function(res){
+        if(res && res.ok){
+          btn.disabled = false; btn.textContent = '들어가기';
+          state.adminPw = candidates[i];
+          closeModal($('adminModal'));
+          setAdminUI(true);
+          load({ force:true });
+          adminMsg.textContent = '관리자 모드입니다.';
+          adminMsg.className = 'msg ok';
+        } else {
+          tryNext(i + 1);
+        }
+      }).catch(function(){
+        btn.disabled = false; btn.textContent = '들어가기';
+        msg.textContent = '확인하지 못했어요. 잠시 후 다시 시도해 주세요.';
+        msg.className = 'msg bad';
+      });
+    }
+    tryNext(0);
   }
   $('adminLoginBtn').addEventListener('click', adminLogin);
   $('adminPw').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); adminLogin(); } });
