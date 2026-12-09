@@ -684,7 +684,7 @@
       var d = null;
       if(c && c.date) d = c.date;
       else if(s.bill==="monthly" && s.due_day) d = mk+"-"+pad(Math.min(Number(s.due_day)||1,last));
-      else if(s.bill==="once" && onceMonth(s)===mk && s.due_date) d = s.due_date;
+      else if(s.bill==="once" && (s.due_date||"").slice(0,7)===mk && s.due_date) d = s.due_date;
       if(!d) return;
       if(d.slice(0,7)!==mk) return;
       (out[d] = out[d]||[]).push(s.id);
@@ -807,7 +807,7 @@
       var c = chargeFor(s.id, mk), d = null;
       if(c && c.date) d = c.date;
       else if(s.bill==="monthly" && s.due_day) d = mk+"-"+pad(Math.min(Number(s.due_day)||1, lastDayOf(mk)));
-      else if(s.bill==="once" && onceMonth(s)===mk && s.due_date) d = s.due_date;
+      else if(s.bill==="once" && (s.due_date||"").slice(0,7)===mk && s.due_date) d = s.due_date;
       if(!d || d.slice(0,7)!==mk) return;
       var key = d + "|" + (s.due_label || (s.short+" 결제"));
       (by[key] = by[key]||[]).push(s);
