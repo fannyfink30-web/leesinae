@@ -841,9 +841,12 @@
     if(!state.adminPw) return;
     var q = pollQuestion.value.trim();
     var opts = pollValues();
-    if(!q){ pollAdminNote('질문을 입력해 주세요.', true); pollQuestion.focus(); return; }
-    if(opts.length < 2){ pollAdminNote('선택지를 2개 이상 입력해 주세요.', true); return; }
+    if(state.pollFormActive){
+      if(!q){ pollAdminNote('질문을 입력해 주세요.', true); pollQuestion.focus(); return; }
+      if(opts.length < 2){ pollAdminNote('선택지를 2개 이상 입력해 주세요.', true); return; }
+    }
     if(opts.length > 6){ pollAdminNote('선택지는 최대 6개까지 가능합니다.', true); return; }
+    if(!state.pollFormActive && !q) opts = [];
     if(resetVotes && !confirm('모든 투표 표를 0으로 되돌리고 저장합니다.\n지금까지의 표는 복구할 수 없습니다. 계속할까요?')) return;
 
     var saveBtn = $('pollSave'), resetBtn = $('pollResetSave');
