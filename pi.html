@@ -325,6 +325,9 @@
   .drow .mt{flex:1 1 auto; min-width:0}
   .drow .nm{font-size:13.5px; font-weight:700; display:flex; align-items:center; gap:6px}
   .drow .nm .lab{font-size:11px; color:var(--muted); font-weight:600}
+  .drow .nm .st{font-size:9.5px; font-weight:800; border-radius:99px; padding:1px 6px; letter-spacing:.02em; flex:0 0 auto}
+  .drow .nm .st.ok{background:#146F58; color:#fff}
+  .drow .nm .st.no{background:#F8F0ED; color:#A4564A; border:1px solid #E6D2CB}
   .drow .tm{font-size:11px; color:var(--muted); margin-top:1px}
   .drow.done .nm{color:var(--green)}
   .drow.done{background:rgba(20,111,88,.05); border-radius:9px; padding-left:6px; padding-right:6px}
@@ -1140,7 +1143,8 @@
         var done = x.status==="done";
         return '<div class="drow'+(done?" done":"")+(x.status==="absent"?" absent":"")+'" data-ses="'+esc(x.id)+'">'+
           '<span class="sw" style="background:'+esc(sj.color)+'"></span>'+
-          '<div class="mt"><div class="nm">'+esc(x.label||sj.name)+(x.label?'<span class="lab">'+esc(sj.short||sj.name)+'</span>':'')+'</div>'+
+          '<div class="mt"><div class="nm">'+esc(x.label||sj.name)+(x.label?'<span class="lab">'+esc(sj.short||sj.name)+'</span>':'')+
+            (done? '<span class="st ok">출석</span>' : (x.status==="absent"? '<span class="st no">결석</span>' : ''))+'</div>'+
           '<div class="tm">'+(x.n? esc(x.n)+"회차 · ":"")+(x.start? esc(x.start)+(x.end? "–"+esc(x.end):"") : "시간 미정")+(x.memo? " · "+esc(x.memo):"")+'</div></div>'+
           '<button class="tgl'+(done?" on":"")+'" type="button" data-tgl="'+esc(x.id)+'" aria-label="수업 완료">✓</button>'+
           '<button class="ed" type="button" data-edt="'+esc(x.id)+'" aria-label="수정">✎</button>'+
