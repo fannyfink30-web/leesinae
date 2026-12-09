@@ -299,6 +299,25 @@
     .gal-h span.pc{display:none}
     .gal-h span.mo{display:inline}
   }
+
+  /* career field photo strip */
+  .cf-h{display:flex;align-items:baseline;flex-wrap:wrap;gap:12px;margin:44px 0 14px}
+  .cf-h b{font-size:17px;font-weight:800;letter-spacing:-.01em}
+  .cf-h span{font-size:13px;color:var(--muted)}
+  .cf{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  .cf figure{position:relative;margin:0;aspect-ratio:4/3;border-radius:9px;overflow:hidden;background:#dde1ea;cursor:zoom-in}
+  .cf img{width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block;transition:transform .45s ease}
+  .cf figure:hover img{transform:scale(1.05)}
+  .cf figure::after{content:"";position:absolute;left:0;top:0;height:3px;width:100%;background:var(--grad);opacity:0;transition:opacity .3s}
+  .cf figure:hover::after{opacity:1}
+  .cf figcaption{display:none}
+  @media (max-width:720px){
+    .cf-h{margin:32px 0 12px}
+    .cf-h b{font-size:15px}
+    .cf-h span{font-size:12px}
+    .cf{gap:6px}
+    .cf figure{border-radius:7px}
+  }
 </style>
 </head>
 <body>
@@ -577,6 +596,14 @@
           </ul>
         </div>
       </div>
+      <div class="cf-h"><b>실무 현장</b><span>사진을 누르면 크게 볼 수 있어요</span></div>
+      <div class="cf">
+        <figure><img src="career-01.jpg" alt="한부모가족지원센터 사회공헌 후원 전달식" loading="lazy"><figcaption>한부모가족지원센터 사회공헌</figcaption></figure>
+        <figure><img src="career-02.jpg" alt="사랑의열매 사회공헌 기부 전달식" loading="lazy"><figcaption>사랑의열매 사회공헌</figcaption></figure>
+        <figure><img src="career-03.jpg" alt="SBS 여자Plus3 차예련 촬영장" loading="lazy"><figcaption>SBS 여자Plus3 촬영</figcaption></figure>
+        <figure><img src="career-04.jpg" alt="브랜드 촬영 현장 단체 기념사진" loading="lazy"><figcaption>브랜드 캠페인 촬영</figcaption></figure>
+        <figure><img src="career-05.jpg" alt="브랜드 촬영 현장 투샷" loading="lazy"><figcaption>브랜드 캠페인 촬영</figcaption></figure>
+      </div>
     </div>
   </section>
 
@@ -646,6 +673,6 @@
 </footer>
 
 <div class="lb" id="lb" onclick="this.classList.remove('on')"><img alt=""><p></p></div>
-<script>document.querySelectorAll('.gal figure').forEach(function(f){f.addEventListener('click',function(){var lb=document.getElementById('lb'),i=f.querySelector('img');lb.querySelector('img').src=i.src;lb.querySelector('img').alt=i.alt;lb.querySelector('p').textContent=(f.querySelector('figcaption')||{}).textContent||'';lb.classList.add('on');});});document.addEventListener('keydown',function(e){if(e.key==='Escape')document.getElementById('lb').classList.remove('on');});</script>
+<script>document.querySelectorAll('.gal figure,.cf figure').forEach(function(f){f.addEventListener('click',function(){var lb=document.getElementById('lb'),i=f.querySelector('img');lb.querySelector('img').src=i.src;lb.querySelector('img').alt=i.alt;lb.querySelector('p').textContent=(f.querySelector('figcaption')||{}).textContent||'';lb.classList.add('on');});});document.addEventListener('keydown',function(e){if(e.key==='Escape')document.getElementById('lb').classList.remove('on');});</script>
 </body>
 </html>
