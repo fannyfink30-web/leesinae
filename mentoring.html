@@ -489,7 +489,7 @@
     .tabrow .tabs{padding:0 0 2px 24px}
     .cal-strip{margin:0 -24px; padding:1px 24px 12px}
     .cal-grid{gap:4px}
-    .cd{min-height:88px; padding:5px 5px 6px}
+    .cd{min-height:76px; padding:5px 5px 6px}
     .cd-n{font-size:11px}
     .cal-ttl h2{font-size:19px}
     .cal-total{font-size:12.5px}
@@ -1127,7 +1127,7 @@
         (iso === tIso ? " today" : "") + (rs.length ? " has" : "") + '" data-date="' + iso + '">' +
         '<div class="cd-h"><button type="button" class="cd-n" data-day="' + iso +
           '" aria-label="' + y + '년 ' + m + '월 ' + d + '일' + (rs.length ? " 회의록 " + rs.length + "건 보기" : "") + '">' + d + '</button>' +
-        (rs.length ? '<span class="cd-c">' + rs.length + '</span>' : '') + '</div>' +
+        (rs.length > 1 ? '<span class="cd-c">' + rs.length + '</span>' : '') + '</div>' +
         (chips ? '<div class="cd-items">' + chips + '</div>' : '') + '</div>';
     }
     var tail = (7 - ((startWd + days) % 7)) % 7;
