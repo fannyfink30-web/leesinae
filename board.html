@@ -1983,19 +1983,38 @@
     });
   });
 
-  /* ── sort / refresh / modals ─────────────────────────── */
-  $('sortRecent').addEventListener('click', function(){
-    state.sort = 'recent';
-    $('sortRecent').setAttribute('aria-pressed','true');
-    $('sortLikes').setAttribute('aria-pressed','false');
-    renderStats(); render(true);
-  });
-  $('sortLikes').addEventListener('click', function(){
-    state.sort = 'likes';
-    $('sortLikes').setAttribute('aria-pressed','true');
-    $('sortRecent').setAttribute('aria-pressed','false');
-    renderStats(); render(true);
-  });
+  /* ── view / sort / refresh / modals ──────────────────── */
+  function applyView(view){
+    state.view = (view === 'results') ? 'results' : 'feed';
+    var rm = isResults();
+    document.body.classList.toggle('results-mode', rm);
+    sortRecentBtn.setAttribute('aria-pressed', (!rm && state.sort === 'recent') ? 'true' : 'false');
+    sortLikesBtn.setAttribute('aria-pressed', (!rm && state.sort === 'likes') ? 'true' : 'false');
+    sortResultsBtn.setAttribute('aria-pressed', rm ? 'true' : 'false');
+    resultsSort.hidden = !rm;
+    $('resSortRecent').setAttribute('aria-pressed', state.sort === 'recent' ? 'true' : 'false');
+    $('resSortLikes').setAttribute('aria-pressed', state.sort === 'likes' ? 'true' : 'false');
+    try{
+      var u = new URL(window.location.href);
+      if(rm) u.searchParams.set('view', 'results');
+      else u.searchParams.delete('view');
+      window.history.replaceState(null, '', u.toString());
+    }catch(e){}
+    state.sig = '';
+    state.pollSig = '';
+    if(state.loaded){ renderStats(); render(true); renderPolls(true); }
+  }
+
+  function setSort(sort, view){
+    state.sort = (sort === 'likes') ? 'likes' : 'recent';
+    applyView(view);
+  }
+
+  sortRecentBtn.addEventListener('click', function(){ setSort('recent', 'feed'); });
+  sortLikesBtn.addEventListener('click', function(){ setSort('likes', 'feed'); });
+  sortResultsBtn.addEventListener('click', function(){ applyView('results'); });
+  $('resSortRecent').addEventListener('click', function(){ setSort('recent', 'results'); });
+  $('resSortLikes').addEventListener('click', function(){ setSort('likes', 'results'); });
 
   $('refreshBtn').addEventListener('click', manualRefresh);
 
@@ -2056,6 +2075,9 @@
   updateCounter();
   cfgTitle.addEventListener('input', function(){ state.cfgDirty = true; });
   cfgSubtitle.addEventListener('input', function(){ state.cfgDirty = true; });
+  var initialView = '';
+  try{ initialView = new URLSearchParams(window.location.search).get('view') || ''; }catch(e){}
+  applyView(initialView === 'results' ? 'results' : 'feed');
   scheduleRefresh();
   load({ force:true });
 })();
