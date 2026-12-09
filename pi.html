@@ -506,6 +506,7 @@
       <label>청구 방식</label>
       <div class="seg" id="jBill">
         <button data-b="monthly" type="button">매월</button>
+        <button data-b="cycle" type="button">4회 단위</button>
         <button data-b="once" type="button">한 번</button>
         <button data-b="none" type="button">청구 안 함</button>
       </div>
@@ -666,6 +667,7 @@
     if(s.from && m < s.from) return false;
     if(chargeFor(s.id,m)) return true;
     if(s.bill==="monthly") return true;
+    if(s.bill==="cycle") return true;
     if(s.bill==="once") return onceMonth(s)===m;
     return false;
   }
@@ -674,6 +676,7 @@
     if(c) return (c.amount==null? null : Number(c.amount));
     if(s.fee==null || s.fee==="") return null;
     if(s.bill==="monthly") return Number(s.fee);
+    if(s.bill==="cycle") return Number(s.fee);
     if(s.bill==="once") return onceMonth(s)===m ? Number(s.fee) : null;
     return null;
   }
@@ -688,26 +691,58 @@
   function dueInfo(s,m){
     if(chargeFor(s.id,m)) return {label:"이번 달 청구", day:null, date:null};
     if(s.bill==="monthly") return {label: s.due_day? ("매월 "+s.due_day+"일") : "납입일 미입력", day: s.due_day||null, date:null};
+    if(s.bill==="cycle"){
+      var nx = nextCycleStart(s);
+      return {label: "4회 단위 · "+(nx? ("다음 "+mmdd2(nx)+" ("+ddayLabel(daysTo(nx))+")") : "다음 결제일 없음"), day:null, date:nx};
+    }
     if(s.bill==="once" && onceMonth(s)===m) return {label:"1회 납입", day:null, date:s.due_date||null};
     return {label:"", day:null, date:null};
   }
+  // ── 4회 단위(사이클) 납입 ─────────────────────────────
+  function cycleLen(s){ return s.cycle_len || 4; }
+  function cycleAnchor(s){ return (s.cycle_anchor!=null? s.cycle_anchor : 1); }
+  function cycleStartsOf(s){
+    var len = cycleLen(s), an = cycleAnchor(s);
+    return S.sessions.filter(function(x){ return x.subject_id===s.id && x.n!=null; })
+      .sort(function(a,b){ return a.date.localeCompare(b.date); })
+      .filter(function(x){ return (((Number(x.n)-an)%len)+len)%len === 0; });
+  }
+  function nextCycleStart(s){
+    var t = todayIso(), st = cycleStartsOf(s);
+    for(var i=0;i<st.length;i++) if(st[i].date >= t) return st[i].date;
+    return null;
+  }
+  // 한 달에 잘히는 결제일(고정 납입일 · 1회 납입 · 4회 단위 새 주기 시작일)
+  function dueDatesOf(s, mk){
+    var out = [];
+    var y = Number(mk.slice(0,4)), m = Number(mk.slice(5,7));
+    var last = new Date(y,m,0).getDate();
+    var c = chargeFor(s.id, mk);
+    if(c){ if(c.date) out.push(c.date); }
+    else if(s.bill==="monthly" && s.due_day) out.push(mk+"-"+pad(Math.min(Number(s.due_day)||1, last)));
+    else if(s.bill==="once" && (s.due_date||"").slice(0,7)===mk && s.due_date) out.push(s.due_date);
+    else if(s.bill==="cycle"){
+      var t = todayIso();
+      cycleStartsOf(s).forEach(function(x){
+        if(x.date.slice(0,7)!==mk) return;
+        if(x.date < t && !isPaid(s.id, mk)) return; // 지나간 주기는 새 주기로 넘어감
+        out.push(x.date);
+      });
+    }
+    return out.filter(function(d){ return d && d.slice(0,7)===mk; });
+  }
   function dueDatesInMonth(y,m){
     var out = {};
-    var mk = mkey(y,m), last = new Date(y,m,0).getDate();
+    var mk = mkey(y,m);
     subjects().forEach(function(s){
       if(!s.active || s.kind==="event") return;
       if(s.from && mk < s.from && !(s.bill==="once" && (s.due_date||"").slice(0,7)===mk)) return;
-      var c = chargeFor(s.id, mk);
-      var d = null;
-      if(c && c.date) d = c.date;
-      else if(s.bill==="monthly" && s.due_day) d = mk+"-"+pad(Math.min(Number(s.due_day)||1,last));
-      else if(s.bill==="once" && (s.due_date||"").slice(0,7)===mk && s.due_date) d = s.due_date;
-      if(!d) return;
-      if(d.slice(0,7)!==mk) return;
-      (out[d] = out[d]||[]).push(s.id);
-      var bm = billMonthFor(s, mk);
-      if(!out[d].go) out[d].go = bm;
-      else if(out[d].go !== bm) out[d].go = "mixed";
+      dueDatesOf(s, mk).forEach(function(d){
+        (out[d] = out[d]||[]).push(s.id);
+        var bm = billMonthFor(s, mk);
+        if(!out[d].go) out[d].go = bm;
+        else if(out[d].go !== bm) out[d].go = "mixed";
+      });
     });
     return out;
   }
@@ -834,13 +869,10 @@
     subjects().forEach(function(s){
       if(!s.active || s.kind==="event") return;
       if(s.from && mk < s.from && !(s.bill==="once" && (s.due_date||"").slice(0,7)===mk)) return;
-      var c = chargeFor(s.id, mk), d = null;
-      if(c && c.date) d = c.date;
-      else if(s.bill==="monthly" && s.due_day) d = mk+"-"+pad(Math.min(Number(s.due_day)||1, lastDayOf(mk)));
-      else if(s.bill==="once" && (s.due_date||"").slice(0,7)===mk && s.due_date) d = s.due_date;
-      if(!d || d.slice(0,7)!==mk) return;
-      var key = d + "|" + (s.due_label || (s.short+" 결제"));
-      (by[key] = by[key]||[]).push(s);
+      dueDatesOf(s, mk).forEach(function(d){
+        var key = d + "|" + (s.due_label || (s.short+" 결제"));
+        (by[key] = by[key]||[]).push(s);
+      });
     });
     return Object.keys(by).sort().map(function(k){
       var list = by[k], amt = 0, unknown = 0;
@@ -1028,6 +1060,7 @@
       var nextDue = null;
       if(s.bill==="once" && s.due_date) nextDue = s.due_date;
       else if(s.bill==="monthly" && s.due_day) nextDue = mk+"-"+pad(Math.min(Number(s.due_day)||1, lastDayOf(mk)));
+      else if(s.bill==="cycle") nextDue = nextCycleStart(s);
       trows.push('<div class="srow" data-subj="'+esc(s.id)+'">'+
         '<span class="sw" style="background:'+esc(s.color)+'"></span>'+
         '<div class="mt"><div class="nm">'+esc(subjLabel(s))+' <span class="tag">'+c.n+'회차</span></div>'+
