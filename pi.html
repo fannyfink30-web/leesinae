@@ -688,7 +688,9 @@
       if(!d) return;
       if(d.slice(0,7)!==mk) return;
       (out[d] = out[d]||[]).push(s.id);
-      if(!out[d].go) out[d].go = billMonthFor(s, mk);
+      var bm = billMonthFor(s, mk);
+      if(!out[d].go) out[d].go = bm;
+      else if(out[d].go !== bm) out[d].go = "mixed";
     });
     return out;
   }
@@ -763,7 +765,7 @@
         badge.className = "due" + (paidAll?" paid":"");
         badge.innerHTML = paidAll ? "✓ 납입" : ("💳 납입" + (dd.length>1? " "+dd.length : ""));
         badge.setAttribute("data-due", dateStr);
-        if(dd.go) badge.setAttribute("data-go", dd.go);
+        if(dd.go && dd.go!=="mixed") badge.setAttribute("data-go", dd.go);
         cell.appendChild(badge);
       }
       cell.addEventListener("click", function(e){
@@ -819,8 +821,10 @@
       list.forEach(function(s){ var a = amountFor(s, billMonthFor(s, mk)); if(a==null) unknown++; else amt += a; });
       var lab = (list[0].due_label || (list[0].short+" 결제"));
       if(list.length>1) lab += " " + list.length + "건";
+      var go = billMonthFor(list[0], mk);
+      if(list.some(function(s){ return billMonthFor(s, mk)!==go; })) go = mk;
       return {date:list[0].due_date && list[0].bill==="once" ? list[0].due_date : k.split("|")[0],
-              list:list, amount:amt, unknown:unknown, title:lab, go:billMonthFor(list[0], mk),
+              list:list, amount:amt, unknown:unknown, title:lab, go:go,
               paid:list.every(function(s){ return isPaid(s.id, mk); })};
     }).sort(function(a,b){ return a.date.localeCompare(b.date); });
   }
