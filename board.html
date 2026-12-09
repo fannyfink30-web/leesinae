@@ -377,7 +377,8 @@
     sig: '',
     pendingLikes: {},
     firstLoad: true,
-    loadSeq: 0
+    loadSeq: 0,
+    cfgDirty: false
   };
 
   var $ = function(id){ return document.getElementById(id); };
@@ -625,11 +626,11 @@
   function applyMeta(data){
     if(typeof data.title === 'string'){
       elTitle.textContent = data.title || '실시간 의견 보드';
-      if(state.isAdmin) cfgTitle.value = data.title;
+      if(state.isAdmin && !state.cfgDirty) cfgTitle.value = data.title;
     }
     if(typeof data.subtitle === 'string'){
       elSub.textContent = data.subtitle;
-      if(state.isAdmin) cfgSubtitle.value = data.subtitle;
+      if(state.isAdmin && !state.cfgDirty) cfgSubtitle.value = data.subtitle;
     }
   }
 
@@ -788,6 +789,7 @@
     adminBtn.hidden = !!on;
     adminExitBtn.hidden = !on;
     if(on){
+      state.cfgDirty = false;
       cfgTitle.value = elTitle.textContent;
       cfgSubtitle.value = elSub.textContent;
     } else {
@@ -883,6 +885,7 @@
     request({ action:'admin_config', admin_pw: state.adminPw, title: t, subtitle: s }).then(function(res){
       btn.disabled = false;
       if(res && res.ok){
+        state.cfgDirty = false;
         elTitle.textContent = t || '실시간 의견 보드';
         elSub.textContent = s;
         adminMsg.textContent = '저장했습니다.';
@@ -991,6 +994,8 @@
   });
 
   updateCounter();
+  cfgTitle.addEventListener('input', function(){ state.cfgDirty = true; });
+  cfgSubtitle.addEventListener('input', function(){ state.cfgDirty = true; });
   scheduleRefresh();
   load({ force:true });
 })();
