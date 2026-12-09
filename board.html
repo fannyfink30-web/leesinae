@@ -814,11 +814,25 @@
     if(inp) inp.focus();
   });
 
+  function pollFormMatches(p){
+    p = p || { active:false, question:'', options:[] };
+    if(pollQuestion.value !== (p.question || '')) return false;
+    if(state.pollFormActive !== !!p.active) return false;
+    var inputs = pollOptsEdit.querySelectorAll('input');
+    var labels = (p.options || []).map(function(o){ return o.label; });
+    if(inputs.length !== Math.max(labels.length, 2)) return false;
+    for(var i=0;i<labels.length;i++){
+      if((inputs[i].value || '') !== labels[i]) return false;
+    }
+    return true;
+  }
+
   function syncPollForm(){
     if(!state.isAdmin || state.pollDirty) return;
     var ae = document.activeElement;
     if(ae && (ae === pollQuestion || pollOptsEdit.contains(ae))) return;
     var p = state.poll;
+    if(pollFormMatches(p)) return;
     setPollSwitch(!!(p && p.active));
     pollQuestion.value = (p && p.question) || '';
     pollOptsEdit.innerHTML = '';
