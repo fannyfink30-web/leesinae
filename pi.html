@@ -700,7 +700,8 @@
     else delete S.payments[k];
   }
   function dueInfo(s,m){
-    if(chargeFor(s.id,m)) return {label:"이번 달 청구", day:null, date:null};
+    var ch = chargeFor(s.id,m);
+    if(ch) return {label: ch.date? (mmdd2(ch.date)+" 납입") : "이번 달 청구", day:null, date:ch.date||null};
     if(perFee(s)!=null){
       var pf = perFee(s), n = billCount(s,m);
       return {label:"회당 "+money(pf)+" × "+n+"회", day:null, date:null};
