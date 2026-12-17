@@ -960,6 +960,7 @@
     var due = dueEntries(mk);
     var miss = missList(mk);
     var all = t.edu + t.fam;
+    var paidAll = t.paidEdu + t.paidFam;
     var dd = due.map(function(e){
       var n = daysTo(e.date);
       var cls = e.paid? "done" : (n<=3? "soon":"");
@@ -985,13 +986,12 @@
       '<div class="d-top">'+
         '<div>'+
           '<div class="k">'+CUR.m+'월 우진 사교육비</div>'+
-          '<span class="v">'+t.edu.toLocaleString("ko-KR")+'<small>원</small></span>'+
-          '<div class="d-split">해수 <b>'+t.fam.toLocaleString("ko-KR")+'원</b> · 전체 <b>'+all.toLocaleString("ko-KR")+'원</b>'+
-            (t.missing? ' · <b style="color:var(--brass)">미입력 '+t.missing+'</b>':'')+'</div>'+
+          '<span class="v">'+all.toLocaleString("ko-KR")+'<small>원</small></span>'+
+          (t.missing? '<div class="d-split"><b style="color:var(--brass)">미입력 '+t.missing+'</b></div>':'')+
         '</div>'+
         '<div class="d-pay">'+
-          '<span class="p">납입 <b>'+t.paidEdu.toLocaleString("ko-KR")+'</b></span>'+
-          '<span>예정 <b>'+(t.edu-t.paidEdu).toLocaleString("ko-KR")+'</b></span>'+
+          '<span class="p">납입 <b>'+paidAll.toLocaleString("ko-KR")+'</b></span>'+
+          '<span>예정 <b>'+(all-paidAll).toLocaleString("ko-KR")+'</b></span>'+
         '</div>'+
       '</div>'+
       '<div class="d-dday">'+dd+'</div>'+
@@ -1039,7 +1039,7 @@
       var a = amountFor(s,mk);
       var paid = isPaid(s.id,mk);
       if(a==null){ missing++; } else {
-        if(s.kind==="edu"){ total+=a; if(paid) paidSum+=a; else unpaidSum+=a; }
+        if(s.kind==="edu" || s.kind==="family"){ total+=a; if(paid) paidSum+=a; else unpaidSum+=a; }
       }
       ((s.kind==="family")?fam:((s.kind==="life")?life:edu)).push({s:s, a:a, paid:paid});
     });
