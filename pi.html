@@ -749,11 +749,26 @@
     }
     return out.filter(function(d){ return d && d.slice(0,7)===mk; });
   }
+  // 납입일(c.date)은 이 달이지만 청구 귀속 월(c.month)이 다른 청구(예: 다음 달 월정액을 미리 낸 경우)
+  function otherMonthCharges(mk){
+    return (S.charges||[]).filter(function(c){ return c.month!==mk && c.date && c.date.slice(0,7)===mk; });
+  }
+  function billMonthForDate(s, mk, date){
+    var o = otherMonthCharges(mk);
+    for(var i=0;i<o.length;i++) if(String(o[i].subject_id)===String(s.id) && o[i].date===date) return o[i].month;
+    return billMonthFor(s, mk);
+  }
   function dueDatesInMonth(y,m){
     var out = {};
     var mk = mkey(y,m);
     subjects().forEach(function(s){
       if(!s.active || s.kind==="event") return;
+      otherMonthCharges(mk).forEach(function(c){
+        if(String(c.subject_id)!==String(s.id)) return;
+        (out[c.date] = out[c.date]||[]).push(s.id);
+        if(!out[c.date].go) out[c.date].go = c.month;
+        else if(out[c.date].go !== c.month) out[c.date].go = "mixed";
+      });
       if(s.from && mk < s.from && !(s.bill==="once" && (s.due_date||"").slice(0,7)===mk)) return;
       if(s.to && mk > s.to) return;
       dueDatesOf(s, mk).forEach(function(d){
@@ -839,7 +854,7 @@
 
       var dd = dues[dateStr];
       if(dd && dd.length){
-        var paidAll = dd.every(function(id){ return isPaid(id, mkey(y,m)); });
+        var paidAll = dd.every(function(id){ return isPaid(id, (dd.go && dd.go!=="mixed")? dd.go : mkey(y,m)); });
         var badge = document.createElement("button");
         badge.type="button";
         badge.className = "due" + (paidAll?" paid":"");
@@ -887,6 +902,11 @@
     var by = {};
     subjects().forEach(function(s){
       if(!s.active || s.kind==="event") return;
+      otherMonthCharges(mk).forEach(function(c){
+        if(String(c.subject_id)!==String(s.id)) return;
+        var key = c.date + "|" + (s.due_label || (s.short+" 결제"));
+        (by[key] = by[key]||[]).push(s);
+      });
       if(s.from && mk < s.from && !(s.bill==="once" && (s.due_date||"").slice(0,7)===mk)) return;
       if(s.to && mk > s.to) return;
       dueDatesOf(s, mk).forEach(function(d){
@@ -895,15 +915,15 @@
       });
     });
     return Object.keys(by).sort().map(function(k){
-      var list = by[k], amt = 0, unknown = 0;
-      list.forEach(function(s){ var a = amountFor(s, billMonthFor(s, mk)); if(a==null) unknown++; else amt += a; });
+      var date = k.split("|")[0], list = by[k], amt = 0, unknown = 0;
+      list.forEach(function(s){ var a = amountFor(s, billMonthForDate(s, mk, date)); if(a==null) unknown++; else amt += a; });
       var lab = (list[0].due_label || (list[0].short+" 결제"));
       if(list.length>1) lab += " " + list.length + "건";
-      var go = billMonthFor(list[0], mk);
-      if(list.some(function(s){ return billMonthFor(s, mk)!==go; })) go = mk;
-      return {date:list[0].due_date && list[0].bill==="once" ? list[0].due_date : k.split("|")[0],
+      var go = billMonthForDate(list[0], mk, date);
+      if(list.some(function(s){ return billMonthForDate(s, mk, date)!==go; })) go = mk;
+      return {date:list[0].due_date && list[0].bill==="once" ? list[0].due_date : date,
               list:list, amount:amt, unknown:unknown, title:lab, go:go,
-              paid:list.every(function(s){ return isPaid(s.id, mk); })};
+              paid:list.every(function(s){ return isPaid(s.id, billMonthForDate(s, mk, date)); })};
     }).sort(function(a,b){ return a.date.localeCompare(b.date); });
   }
   function subjLabel(s){ return s.nick || s.short || s.name; }
